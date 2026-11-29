@@ -53,10 +53,7 @@ public class MestnyyBot
     {
         var query = await _parser.ParseAsync(text)
             ?? new ParsedQuery(null, 1, new List<string>());
-        if (query == null)
-        {
-            return "Не получилось разобрать запрос. Попробуй ещё раз чуть позже.";
-        }
+
         var city = query.City ?? _currentCity;
         if (city == null)
         {
@@ -67,7 +64,7 @@ public class MestnyyBot
         var all = await _places.GetPlacesAsync(city);
         if (all.Count == 0)
         {
-            var known = string.Join(", ", _places.KnownCities.Select(Capitalize));
+            var known = string.Join(", ", _places.KnownCities);
             return $"Про «{city}» у меня пока нет данных. Знаю города: {known}.";
         }
 
@@ -83,7 +80,7 @@ public class MestnyyBot
 
         if (matched.Count == 0)
         {
-            return "Честно: под такой запрос в этом городе у меня ничего нет. " +
+            return "Под такой запрос в этом городе у меня ничего нет. " +
                    "Попробуй соседнюю категорию — например, «природа» или «еда».";
         }
 
@@ -145,14 +142,5 @@ public class MestnyyBot
             sb.AppendLine($"  - {p.Name} — {p.Address}");
         }
         return sb.ToString().TrimEnd();
-    }
-
-    private static string Capitalize(string s)
-    {
-        if (s.Length == 0)
-        {
-            return s;
-        }
-        return char.ToUpper(s[0]) + s[1..];
     }
 }

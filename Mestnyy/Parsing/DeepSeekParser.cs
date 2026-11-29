@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Mestnyy.Models;
+using Mestnyy.Reference;
 
 namespace Mestnyy.Parsing;
 
@@ -14,8 +15,7 @@ public class DeepSeekParser : IQueryParser
         "город в России, количество дней поездки и интересы.\n" +
         "Ответь СТРОГО одним JSON-объектом без пояснений и markdown:\n" +
         "{\"city\": \"Казань\" или null, \"days\": число от 1 до 7, \"interests\": [\"природа\",\"еда\"]}\n" +
-        "Допустимые интересы: природа, виды, история, музеи, архитектура, еда, кофейни,\n" +
-        "с детьми, активный отдых, вечерние развлечения.\n" +
+        "Допустимые интересы: " + string.Join(", ", Categories.Names) + ".\n" +
         "Если дней нет — ставь 1. Если интересов нет — пустой массив.";
 
     private readonly HttpClient _http;
@@ -67,14 +67,16 @@ public class DeepSeekParser : IQueryParser
             var cityElement = root.GetProperty("city");
             if (cityElement.ValueKind == JsonValueKind.String)
             {
-                city = cityElement.GetString();
+                var rawCity = cityElement.GetString();
+                city = Cities.Find(rawCity) ?? rawCity;
             }
 
             int days = root.GetProperty("days").GetInt32();
             var interests = root.GetProperty("interests")
                 .EnumerateArray()
-                .Select(e => e.GetString() ?? "")
-                .Where(s => s.Length > 0)
+                .Select(e => Categories.Resolve(e.GetString()))
+                .OfType<string>()
+                .Distinct()
                 .ToList();
 
             return new ParsedQuery(city, Math.Clamp(days, 1, 7), interests);
