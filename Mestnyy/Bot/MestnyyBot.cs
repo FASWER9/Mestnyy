@@ -53,7 +53,10 @@ public class MestnyyBot
     {
         var query = await _parser.ParseAsync(text)
             ?? new ParsedQuery(null, 1, new List<string>());
-
+        if (query == null)
+        {
+            return "Не получилось разобрать запрос. Попробуй ещё раз чуть позже.";
+        }
         var city = query.City ?? _currentCity;
         if (city == null)
         {
