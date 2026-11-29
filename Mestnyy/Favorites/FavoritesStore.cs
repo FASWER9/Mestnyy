@@ -1,6 +1,7 @@
 using System.Text.Json;
+using Mestnyy.Models;
 
-namespace Mestnyy;
+namespace Mestnyy.Favorites;
 
 public class FavoritesStore : IFavoritesStore
 {
@@ -18,7 +19,9 @@ public class FavoritesStore : IFavoritesStore
     public bool Add(Place place)
     {
         if (_places.Any(p => p.Name == place.Name))
+        {
             return false;
+        }
         _places.Add(place);
         Save();
         return true;
@@ -28,7 +31,10 @@ public class FavoritesStore : IFavoritesStore
     {
         var removed = _places.RemoveAll(p =>
             p.Name.Equals(placeName, StringComparison.OrdinalIgnoreCase)) > 0;
-        if (removed) Save();
+        if (removed)
+        {
+            Save();
+        }
         return removed;
     }
 
@@ -36,7 +42,10 @@ public class FavoritesStore : IFavoritesStore
     {
         try
         {
-            if (!File.Exists(_filePath)) return new List<Place>();
+            if (!File.Exists(_filePath))
+            {
+                return new List<Place>();
+            }
             var json = File.ReadAllText(_filePath);
             return JsonSerializer.Deserialize<List<Place>>(json) ?? new List<Place>();
         }

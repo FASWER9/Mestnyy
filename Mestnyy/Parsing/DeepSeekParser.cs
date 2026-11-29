@@ -1,8 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Mestnyy.Models;
 
-namespace Mestnyy;
+namespace Mestnyy.Parsing;
 
 public class DeepSeekParser : IQueryParser
 {
@@ -29,7 +30,11 @@ public class DeepSeekParser : IQueryParser
     public static DeepSeekParser? TryCreate()
     {
         var key = Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY");
-        return string.IsNullOrWhiteSpace(key) ? null : new DeepSeekParser(key);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+        return new DeepSeekParser(key);
     }
 
     public async Task<ParsedQuery?> ParseAsync(string text)
@@ -60,14 +65,21 @@ public class DeepSeekParser : IQueryParser
                 .GetProperty("content")
                 .GetString();
 
-            if (content == null) return null;
+            if (content == null)
+            {
+                return null;
+            }
 
             using var parsed = JsonDocument.Parse(content);
             var root = parsed.RootElement;
 
-            string? city = root.GetProperty("city").ValueKind == JsonValueKind.String
-                ? root.GetProperty("city").GetString()
-                : null;
+            string? city = null;
+            var cityElement = root.GetProperty("city");
+            if (cityElement.ValueKind == JsonValueKind.String)
+            {
+                city = cityElement.GetString();
+            }
+
             int days = root.GetProperty("days").GetInt32();
             var interests = root.GetProperty("interests")
                 .EnumerateArray()

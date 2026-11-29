@@ -1,4 +1,6 @@
-namespace Mestnyy;
+using Mestnyy.Models;
+
+namespace Mestnyy.Favorites;
 
 public interface IFavoritesStore
 {

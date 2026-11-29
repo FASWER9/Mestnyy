@@ -1,4 +1,7 @@
-namespace Mestnyy;
+using System.Globalization;
+using Mestnyy.Models;
+
+namespace Mestnyy.Routing;
 
 public class RoutePlanner : IRoutePlanner
 {
@@ -21,14 +24,17 @@ public class RoutePlanner : IRoutePlanner
     public string BuildYandexUrl(List<Place> day)
     {
         var points = string.Join("~", day.Select(p =>
-            p.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture) + "," +
-            p.Lon.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            p.Lat.ToString(CultureInfo.InvariantCulture) + "," +
+            p.Lon.ToString(CultureInfo.InvariantCulture)));
         return $"https://yandex.ru/maps/?rtext={points}&rtt=pd";
     }
 
     private static List<Place> OrderByNearest(List<Place> day)
     {
-        if (day.Count < 2) return day;
+        if (day.Count < 2)
+        {
+            return day;
+        }
 
         var remaining = new List<Place>(day);
         var ordered = new List<Place> { remaining[0] };

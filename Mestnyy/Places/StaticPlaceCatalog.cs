@@ -1,4 +1,6 @@
-namespace Mestnyy;
+using Mestnyy.Models;
+
+namespace Mestnyy.Places;
 
 public class StaticPlaceCatalog : IPlaceProvider
 {
@@ -50,9 +52,10 @@ public class StaticPlaceCatalog : IPlaceProvider
 
     public Task<List<Place>> GetPlacesAsync(string city)
     {
-        var places = Places.TryGetValue(city.ToLower(), out var list)
-            ? list
-            : new List<Place>();
-        return Task.FromResult(places);
+        if (Places.TryGetValue(city.ToLower(), out var list))
+        {
+            return Task.FromResult(list);
+        }
+        return Task.FromResult(new List<Place>());
     }
 }

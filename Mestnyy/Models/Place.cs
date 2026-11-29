@@ -1,4 +1,4 @@
-namespace Mestnyy;
+namespace Mestnyy.Models;
 
 public record Place(
     string Name,

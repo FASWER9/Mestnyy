@@ -1,4 +1,6 @@
-namespace Mestnyy;
+using Mestnyy.Models;
+
+namespace Mestnyy.Places;
 
 public interface IPlaceProvider
 {
