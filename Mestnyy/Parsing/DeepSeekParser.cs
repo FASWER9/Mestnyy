@@ -27,16 +27,6 @@ public class DeepSeekParser : IQueryParser
             new AuthenticationHeaderValue("Bearer", apiKey);
     }
 
-    public static DeepSeekParser? TryCreate()
-    {
-        var key = Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY");
-        if (string.IsNullOrWhiteSpace(key))
-        {
-            return null;
-        }
-        return new DeepSeekParser(key);
-    }
-
     public async Task<ParsedQuery?> ParseAsync(string text)
     {
         try

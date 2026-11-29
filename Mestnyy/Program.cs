@@ -1,5 +1,6 @@
 using System.Text;
 using Mestnyy.Bot;
+using Mestnyy.Config;
 using Mestnyy.Favorites;
 using Mestnyy.Parsing;
 using Mestnyy.Places;
@@ -8,15 +9,27 @@ using Mestnyy.Routing;
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
-IQueryParser parser;
-var deepSeek = DeepSeekParser.TryCreate();
-if (deepSeek != null)
+var envFilePath = DotEnvReader.FindFile(AppContext.BaseDirectory, ".env");
+
+AppSettings settings;
+try
 {
-    parser = new FallbackQueryParser(deepSeek, new KeywordQueryParser());
+    settings = new AppSettingsLoader(envFilePath).Load();
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine(ex.Message);
+    return;
+}
+
+IQueryParser parser;
+if (string.IsNullOrWhiteSpace(settings.DeepSeekApiKey))
+{
+    parser = new KeywordQueryParser();
 }
 else
 {
-    parser = new KeywordQueryParser();
+    parser = new FallbackQueryParser(new DeepSeekParser(settings.DeepSeekApiKey), new KeywordQueryParser());
 }
 
 var bot = new MestnyyBot(
