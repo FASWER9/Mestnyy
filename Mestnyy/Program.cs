@@ -5,6 +5,7 @@ using Mestnyy.Favorites;
 using Mestnyy.Parsing;
 using Mestnyy.Places;
 using Mestnyy.Routing;
+using Mestnyy.Bot.Commands;
 
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
@@ -32,13 +33,18 @@ else
     parser = new FallbackQueryParser(new DeepSeekParser(settings.DeepSeekApiKey), new KeywordQueryParser());
 }
 
-var bot = new MestnyyBot(
-    parser,
-    new StaticPlaceCatalog(),
-    new RoutePlanner(),
-    new FavoritesStore());
+var favorites = new FavoritesStore();
 
-Console.WriteLine(MestnyyBot.HelpText);
+var bot = new MestnyyBot(
+[
+    new HelpCommand(),
+    new FavoritesCommand(favorites),
+    new SaveCommand(favorites),
+    new RemoveCommand(favorites),
+    new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner()), // последняя: ловит всё остальное
+]);
+
+Console.WriteLine(HelpCommand.Text);
 
 while (true)
 {
