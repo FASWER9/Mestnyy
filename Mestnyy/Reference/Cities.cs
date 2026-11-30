@@ -1,6 +1,7 @@
 namespace Mestnyy.Reference;
 
-public record City(string Name, string[] Keywords);
+public record City(string Name, IReadOnlyList<string> Keywords, IReadOnlyList<string> Exclusions);
+
 public static class Cities
 {
     public const string NizhnyNovgorod = "Нижний Новгород";
@@ -13,14 +14,15 @@ public static class Cities
 
     public static readonly IReadOnlyList<City> All =
     [
-        new(NizhnyNovgorod, ["нижн"]),
-        new(Kazan, ["казан"]),
-        new(Saratov, ["саратов", "энгельс"]),
-        new(Moscow, ["москв"]),
-        new(SaintPetersburg, ["питер", "петербург", "спб"]),
-        new(Sochi, ["сочи"]),
-        new(Yekaterinburg, ["екатеринбург", "екб"]),
+        new(NizhnyNovgorod, ["нижн"], []),
+        new(Kazan, ["казан"], []),
+        new(Saratov, ["саратов", "энгельс"], []),
+        new(Moscow, ["москв"], []),
+        new(SaintPetersburg, ["питер", "петербург", "спб"], []),
+        new(Sochi, ["сочи"], ["сочин"]),
+        new(Yekaterinburg, ["екатеринбург", "екб"], []),
     ];
+
     public static string? Find(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -28,7 +30,15 @@ public static class Cities
             return null;
         }
 
-        var lower = text.ToLowerInvariant();
-        return All.FirstOrDefault(c => c.Keywords.Any(k => lower.Contains(k)))?.Name;
+        var words = TextMatcher.SplitWords(text.ToLowerInvariant());
+        foreach (var city in All)
+        {
+            if (TextMatcher.HasKeyword(words, city.Keywords, city.Exclusions))
+            {
+                return city.Name;
+            }
+        }
+
+        return null;
     }
 }

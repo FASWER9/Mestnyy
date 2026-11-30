@@ -7,9 +7,15 @@ public class FavoritesCommand : IBotCommand
 {
     private readonly IFavoritesStore _favorites;
 
-    public FavoritesCommand(IFavoritesStore favorites) => _favorites = favorites;
+    public FavoritesCommand(IFavoritesStore favorites)
+    {
+        _favorites = favorites;
+    }
 
-    public bool CanHandle(string input) => CommandInput.FirstWord(input) == "избранное";
+    public bool CanHandle(string input)
+    {
+        return CommandInput.FirstWord(input) == "избранное";
+    }
 
     public Task<string> ExecuteAsync(string input, BotSession session)
     {

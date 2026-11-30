@@ -4,22 +4,35 @@ namespace Mestnyy.Bot;
 
 public class MestnyyBot
 {
-    private readonly IReadOnlyList<IBotCommand> _commands;
-    private readonly BotSession _session = new();
+    private readonly List<IBotCommand> _commands;
+    private readonly IBotCommand _defaultCommand;
+    private readonly BotSessionStore _sessions;
 
-    public MestnyyBot(IEnumerable<IBotCommand> commands)
+    public MestnyyBot(IEnumerable<IBotCommand> commands, IBotCommand defaultCommand, BotSessionStore sessions)
     {
-        _commands = [.. commands];
+        _commands = new List<IBotCommand>(commands);
+        _defaultCommand = defaultCommand;
+        _sessions = sessions;
     }
 
-    public async Task<string> HandleMessageAsync(string input)
+    public async Task<string> HandleMessageAsync(long userId, string input)
     {
         var text = input.Trim();
-        var command = _commands.FirstOrDefault(c => c.CanHandle(text));
-        if (command == null)
+        var session = _sessions.GetOrCreate(userId);
+        var command = FindCommand(text);
+        return await command.ExecuteAsync(text, session);
+    }
+
+    private IBotCommand FindCommand(string text)
+    {
+        foreach (var command in _commands)
         {
-            return "Не понял. Напиши «помощь», чтобы увидеть, что я умею.";
+            if (command.CanHandle(text))
+            {
+                return command;
+            }
         }
-        return await command.ExecuteAsync(text, _session);
+
+        return _defaultCommand;
     }
 }

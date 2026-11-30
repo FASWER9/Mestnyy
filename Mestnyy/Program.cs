@@ -35,14 +35,17 @@ else
 
 var favorites = new FavoritesStore();
 
-var bot = new MestnyyBot(
-[
+var commands = new List<IBotCommand>
+{
     new HelpCommand(),
     new FavoritesCommand(favorites),
     new SaveCommand(favorites),
     new RemoveCommand(favorites),
-    new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner()), // последняя: ловит всё остальное
-]);
+};
+var searchCommand = new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner());
+
+var bot = new MestnyyBot(commands, searchCommand, new BotSessionStore());
+var consoleUserId = 0L;
 
 Console.WriteLine(HelpCommand.Text);
 
@@ -64,8 +67,15 @@ while (true)
     }
 
     Console.WriteLine("Подбираю места…");
-    var reply = await bot.HandleMessageAsync(input);
-    Console.WriteLine(reply);
+    try
+    {
+        var reply = await bot.HandleMessageAsync(consoleUserId, input);
+        Console.WriteLine(reply);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine("Что-то пошло не так: " + ex.Message);
+    }
 }
 
 Console.WriteLine("Пока! Возвращайся.");

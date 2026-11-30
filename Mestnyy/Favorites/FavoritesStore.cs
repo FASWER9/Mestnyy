@@ -18,7 +18,7 @@ public class FavoritesStore : IFavoritesStore
 
     public bool Add(Place place)
     {
-        if (_places.Any(p => p.Name == place.Name))
+        if (_places.Any(p => p.Name.Equals(place.Name, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }

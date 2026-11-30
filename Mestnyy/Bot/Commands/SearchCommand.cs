@@ -6,25 +6,34 @@ using Mestnyy.Routing;
 
 namespace Mestnyy.Bot.Commands;
 
-public class SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner) : IBotCommand
+public class SearchCommand : IBotCommand
 {
-    private readonly IQueryParser _parser = parser;
-    private readonly IPlaceProvider _places = places;
-    private readonly IRoutePlanner _routePlanner = routePlanner;
+    private readonly IQueryParser _parser;
+    private readonly IPlaceProvider _places;
+    private readonly IRoutePlanner _routePlanner;
 
-    public bool CanHandle(string input) => true;
+    public SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner)
+    {
+        _parser = parser;
+        _places = places;
+        _routePlanner = routePlanner;
+    }
+
+    public bool CanHandle(string input)
+    {
+        return true;
+    }
 
     public async Task<string> ExecuteAsync(string input, BotSession session)
     {
         var query = await _parser.ParseAsync(input)
-            ?? new ParsedQuery(null, 1, []);
+            ?? new ParsedQuery(null, 1, new List<string>());
 
         var city = query.City ?? session.CurrentCity;
         if (city == null)
         {
             return "А в каком городе? Напиши, например: «Саратов» или «на 2 дня в Казани».";
         }
-        session.CurrentCity = city;
 
         var all = await _places.GetPlacesAsync(city);
         if (all.Count == 0)
@@ -32,25 +41,36 @@ public class SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePla
             var known = string.Join(", ", _places.KnownCities);
             return $"Про «{city}» у меня пока нет данных. Знаю города: {known}.";
         }
+        session.RememberCity(city);
 
-        List<Place> matched;
-        if (query.Interests.Count > 0)
-        {
-            matched = all.Where(p => query.Interests.Contains(p.Category)).ToList();
-        }
-        else
-        {
-            matched = [.. all];
-        }
-
+        var matched = FilterByInterests(all, query.Interests);
         if (matched.Count == 0)
         {
-            return "Честно: под такой запрос в этом городе у меня ничего нет. " +
+            return "Под такой запрос в этом городе у меня ничего нет. " +
                    "Попробуй соседнюю категорию — например, «природа» или «еда».";
         }
 
-        session.LastShown = matched;
-        return FormatRoute(city, _routePlanner.BuildRoute(matched, query.Days));
+        var route = _routePlanner.BuildRoute(matched, query.Days);
+        session.RememberShown(route);
+        return FormatRoute(city, route);
+    }
+
+    private static List<Place> FilterByInterests(List<Place> places, List<string> interests)
+    {
+        if (interests.Count == 0)
+        {
+            return new List<Place>(places);
+        }
+
+        var result = new List<Place>();
+        foreach (var place in places)
+        {
+            if (interests.Contains(place.Category))
+            {
+                result.Add(place);
+            }
+        }
+        return result;
     }
 
     private string FormatRoute(string city, List<List<Place>> route)

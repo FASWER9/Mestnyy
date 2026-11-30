@@ -1,6 +1,6 @@
 namespace Mestnyy.Reference;
 
-public record Category(string Name, string[] Keywords);
+public record Category(string Name, IReadOnlyList<string> Keywords, IReadOnlyList<string> Exclusions);
 
 public static class Categories
 {
@@ -17,36 +17,63 @@ public static class Categories
 
     public static readonly IReadOnlyList<Category> All =
     [
-        new(Nature, ["природ", "парк", "лес", "горы", "прогул"]),
-        new(Views, ["вид", "смотров", "закат", "красив"]),
-        new(History, ["истори", "памятник", "кремл"]),
-        new(Museums, ["музе"]),
-        new(Architecture, ["архитект"]),
-        new(Food, ["еда", "поесть", "вкусн", "ресторан", "есть хоч"]),
-        new(Coffee, ["кофе"]),
-        new(Kids, ["детьми", "дети", "ребёнк", "ребенк"]),
-        new(Active, ["активн", "велосип", "спорт"]),
-        new(Evening, ["вечер", "ночн", "бар", "тусов"]),
+        new(Nature, ["природ", "парк", "лес", "горы", "прогул"], ["парковк", "лест"]),
+        new(Views, ["вид", "смотров", "закат", "красив"], ["виде", "видн", "видим"]),
+        new(History, ["истори", "памятник", "кремл"], []),
+        new(Museums, ["музе"], []),
+        new(Architecture, ["архитект"], []),
+        new(Food, ["еда", "поесть", "вкусн", "ресторан", "голод", "проголод"], []),
+        new(Coffee, ["кофе"], []),
+        new(Kids, ["детьми", "дети", "ребёнк", "ребенк"], []),
+        new(Active, ["активн", "велосип", "спорт"], []),
+        new(Evening, ["вечер", "ночн", "бар", "тусов"], ["барабан"]),
     ];
 
-    public static IEnumerable<string> Names => All.Select(c => c.Name);
-    public static IEnumerable<string> FindInText(string text)
+    public static IReadOnlyList<string> Names
     {
-        var lower = text.ToLowerInvariant();
-        return All
-            .Where(c => c.Keywords.Any(k => lower.Contains(k)))
-            .Select(c => c.Name);
+        get
+        {
+            var names = new List<string>();
+            foreach (var category in All)
+            {
+                names.Add(category.Name);
+            }
+            return names;
+        }
     }
 
-    public static string? Resolve(string? text)
+    public static List<string> FindInText(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        var words = TextMatcher.SplitWords(text.ToLowerInvariant());
+        var found = new List<string>();
+
+        foreach (var category in All)
+        {
+            if (TextMatcher.HasKeyword(words, category.Keywords, category.Exclusions))
+            {
+                found.Add(category.Name);
+            }
+        }
+
+        return found;
+    }
+
+    public static string? Resolve(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
         {
             return null;
         }
 
-        var exact = All.FirstOrDefault(c =>
-            c.Name.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase));
-        return exact?.Name ?? FindInText(text).FirstOrDefault();
+        var trimmed = name.Trim();
+        foreach (var category in All)
+        {
+            if (category.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                return category.Name;
+            }
+        }
+
+        return null;
     }
 }

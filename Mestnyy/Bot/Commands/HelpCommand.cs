@@ -16,9 +16,14 @@ public class HelpCommand : IBotCommand
         "  удалить N — убрать место №N из избранного\n" +
         "  помощь · выход";
 
-    public bool CanHandle(string input) =>
-        input.Trim().ToLowerInvariant() is "помощь" or "help" or "начать" or "start";
+    public bool CanHandle(string input)
+    {
+        var lower = input.Trim().ToLowerInvariant();
+        return lower == "помощь" || lower == "help" || lower == "начать" || lower == "start";
+    }
 
-    public Task<string> ExecuteAsync(string input, BotSession session) =>
-        Task.FromResult(Text);
+    public Task<string> ExecuteAsync(string input, BotSession session)
+    {
+        return Task.FromResult(Text);
+    }
 }
