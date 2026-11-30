@@ -1,6 +1,7 @@
 using Mestnyy.Reference;
 
 namespace Mestnyy.Parsing;
+
 public static class DaysParser
 {
     public const int MinDays = 1;
@@ -16,11 +17,12 @@ public static class DaysParser
         ["один"] = 1, ["одна"] = 1, ["одну"] = 1,
         ["два"] = 2, ["две"] = 2, ["пара"] = 2, ["пару"] = 2,
         ["три"] = 3, ["четыре"] = 4, ["пять"] = 5, ["шесть"] = 6, ["семь"] = 7,
+        ["восемь"] = 8, ["девять"] = 9, ["десять"] = 10,
     };
 
     public static int Parse(string text)
     {
-        var words = ToLower(TextMatcher.SplitWords(text));
+        var words = TextMatcher.SplitWords(text.ToLowerInvariant());
 
         for (int i = 0; i < words.Count; i++)
         {
@@ -29,7 +31,7 @@ public static class DaysParser
                 continue;
             }
 
-          var days = NumberAt(words, i - 1) ?? NumberAfterNa(words, i);
+            var days = NumberAt(words, i - 1) ?? NumberAfterNa(words, i);
             if (days != null)
             {
                 return Math.Clamp(days.Value, MinDays, MaxDays);
@@ -47,16 +49,6 @@ public static class DaysParser
         }
 
         return MinDays;
-    }
-
-    private static List<string> ToLower(List<string> words)
-    {
-        var result = new List<string>(words.Count);
-        foreach (var word in words)
-        {
-            result.Add(word.ToLowerInvariant());
-        }
-        return result;
     }
 
     private static bool IsDayWord(string word)
@@ -93,6 +85,11 @@ public static class DaysParser
             return number;
         }
 
-        return NumberWords.TryGetValue(word, out var fromWord) ? fromWord : null;
+        if (NumberWords.TryGetValue(word, out var fromWord))
+        {
+            return fromWord;
+        }
+
+        return null;
     }
 }

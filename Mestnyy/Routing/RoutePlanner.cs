@@ -1,4 +1,3 @@
-using System.Globalization;
 using Mestnyy.Models;
 
 namespace Mestnyy.Routing;
@@ -10,23 +9,25 @@ public class RoutePlanner : IRoutePlanner
     public List<List<Place>> BuildRoute(List<Place> places, int days)
     {
         var needed = Math.Min(places.Count, days * PlacesPerDay);
-        var selected = places.Take(needed).ToList();
-
         var result = new List<List<Place>>();
-        for (int i = 0; i < selected.Count; i += PlacesPerDay)
-        {
-            var chunk = selected.Skip(i).Take(PlacesPerDay).ToList();
-            result.Add(OrderByNearest(chunk));
-        }
-        return result;
-    }
+        var currentDay = new List<Place>();
 
-    public string BuildYandexUrl(List<Place> day)
-    {
-        var points = string.Join("~", day.Select(p =>
-            p.Lat.ToString(CultureInfo.InvariantCulture) + "," +
-            p.Lon.ToString(CultureInfo.InvariantCulture)));
-        return $"https://yandex.ru/maps/?rtext={points}&rtt=pd";
+        for (int i = 0; i < needed; i++)
+        {
+            currentDay.Add(places[i]);
+            if (currentDay.Count == PlacesPerDay)
+            {
+                result.Add(OrderByNearest(currentDay));
+                currentDay = new List<Place>();
+            }
+        }
+
+        if (currentDay.Count > 0)
+        {
+            result.Add(OrderByNearest(currentDay));
+        }
+
+        return result;
     }
 
     private static List<Place> OrderByNearest(List<Place> day)
@@ -42,12 +43,31 @@ public class RoutePlanner : IRoutePlanner
 
         while (remaining.Count > 0)
         {
-            var last = ordered[^1];
-            var next = remaining.OrderBy(p => DistanceKm(last, p)).First();
-            ordered.Add(next);
-            remaining.Remove(next);
+            var last = ordered[ordered.Count - 1];
+            var nearest = FindNearest(last, remaining);
+            ordered.Add(nearest);
+            remaining.Remove(nearest);
         }
+
         return ordered;
+    }
+
+    private static Place FindNearest(Place from, List<Place> candidates)
+    {
+        var nearest = candidates[0];
+        var nearestDistance = DistanceKm(from, nearest);
+
+        for (int i = 1; i < candidates.Count; i++)
+        {
+            var distance = DistanceKm(from, candidates[i]);
+            if (distance < nearestDistance)
+            {
+                nearest = candidates[i];
+                nearestDistance = distance;
+            }
+        }
+
+        return nearest;
     }
 
     private static double DistanceKm(Place a, Place b)
@@ -61,5 +81,8 @@ public class RoutePlanner : IRoutePlanner
         return 2 * R * Math.Asin(Math.Sqrt(h));
     }
 
-    private static double ToRad(double deg) => deg * Math.PI / 180;
+    private static double ToRad(double deg)
+    {
+        return deg * Math.PI / 180;
+    }
 }

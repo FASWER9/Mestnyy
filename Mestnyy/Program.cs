@@ -1,5 +1,6 @@
 using System.Text;
 using Mestnyy.Bot;
+using Mestnyy.Bot.Formatting;
 using Mestnyy.Config;
 using Mestnyy.Favorites;
 using Mestnyy.Parsing;
@@ -42,7 +43,8 @@ var commands = new List<IBotCommand>
     new SaveCommand(favorites),
     new RemoveCommand(favorites),
 };
-var searchCommand = new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner());
+var routeFormatter = new RouteReplyFormatter(new YandexMapLinkBuilder());
+var searchCommand = new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner(), routeFormatter);
 
 var bot = new MestnyyBot(commands, searchCommand, new BotSessionStore());
 var consoleUserId = 0L;

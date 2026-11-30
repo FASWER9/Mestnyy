@@ -1,4 +1,4 @@
-using System.Text;
+using Mestnyy.Bot.Formatting;
 using Mestnyy.Models;
 using Mestnyy.Parsing;
 using Mestnyy.Places;
@@ -11,12 +11,15 @@ public class SearchCommand : IBotCommand
     private readonly IQueryParser _parser;
     private readonly IPlaceProvider _places;
     private readonly IRoutePlanner _routePlanner;
+    private readonly RouteReplyFormatter _formatter;
 
-    public SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner)
+    public SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner,
+        RouteReplyFormatter formatter)
     {
         _parser = parser;
         _places = places;
         _routePlanner = routePlanner;
+        _formatter = formatter;
     }
 
     public bool CanHandle(string input)
@@ -52,7 +55,7 @@ public class SearchCommand : IBotCommand
 
         var route = _routePlanner.BuildRoute(matched, query.Days);
         session.RememberShown(route);
-        return FormatRoute(city, route);
+        return _formatter.Format(city, route);
     }
 
     private static List<Place> FilterByInterests(List<Place> places, List<string> interests)
@@ -71,28 +74,5 @@ public class SearchCommand : IBotCommand
             }
         }
         return result;
-    }
-
-    private string FormatRoute(string city, List<List<Place>> route)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine($"{city} — отличный выбор! Вот что предлагаю:\n");
-
-        var n = 1;
-        for (int d = 0; d < route.Count; d++)
-        {
-            sb.AppendLine($"── День {d + 1} ──");
-            foreach (var p in route[d])
-            {
-                sb.AppendLine($"{n++}. {p.Name} ({p.Category})");
-                sb.AppendLine($"   {p.Description}");
-                sb.AppendLine($"   Адрес: {p.Address}");
-            }
-            sb.AppendLine($"   Маршрут дня: {_routePlanner.BuildYandexUrl(route[d])}");
-            sb.AppendLine();
-        }
-        sb.Append("Напиши «сохранить 2», чтобы добавить место №2 в избранное, " +
-                  "или «избранное», чтобы посмотреть сохранённое.");
-        return sb.ToString();
     }
 }

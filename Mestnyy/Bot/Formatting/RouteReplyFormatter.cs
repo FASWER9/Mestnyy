@@ -1,0 +1,41 @@
+using System.Text;
+using Mestnyy.Models;
+using Mestnyy.Routing;
+
+namespace Mestnyy.Bot.Formatting;
+
+public class RouteReplyFormatter
+{
+    private readonly IMapLinkBuilder _mapLinks;
+
+    public RouteReplyFormatter(IMapLinkBuilder mapLinks)
+    {
+        _mapLinks = mapLinks;
+    }
+
+    public string Format(string city, List<List<Place>> route)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"{city} — отличный выбор! Вот что предлагаю:");
+        sb.AppendLine();
+
+        var number = 1;
+        for (int day = 0; day < route.Count; day++)
+        {
+            sb.AppendLine($"── День {day + 1} ──");
+            foreach (var place in route[day])
+            {
+                sb.AppendLine($"{number}. {place.Name} ({place.Category})");
+                sb.AppendLine($"   {place.Description}");
+                sb.AppendLine($"   Адрес: {place.Address}");
+                number++;
+            }
+            sb.AppendLine($"   Маршрут дня: {_mapLinks.BuildRouteUrl(route[day])}");
+            sb.AppendLine();
+        }
+
+        sb.Append("Напиши «сохранить 2», чтобы добавить место №2 в избранное, " +
+                  "или «избранное», чтобы посмотреть сохранённое.");
+        return sb.ToString();
+    }
+}

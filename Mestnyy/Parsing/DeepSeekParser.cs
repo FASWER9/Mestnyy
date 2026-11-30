@@ -86,7 +86,7 @@ public class DeepSeekParser : IQueryParser
                 }
             }
 
-            return new ParsedQuery(city, Math.Clamp(days, 1, 7), interests);
+            return new ParsedQuery(city, Math.Clamp(days, DaysParser.MinDays, DaysParser.MaxDays), interests);
         }
         catch
         {
