@@ -4,9 +4,9 @@ namespace Mestnyy.Favorites;
 
 public interface IFavoritesStore
 {
-    IReadOnlyList<Place> All { get; }
+    Task<IReadOnlyList<Place>> GetAllAsync(long userId);
 
-    bool Add(Place place);
+    Task<bool> AddAsync(long userId, Place place);
 
-    bool Remove(string placeName);
+    Task<bool> RemoveAsync(long userId, string placeName);
 }

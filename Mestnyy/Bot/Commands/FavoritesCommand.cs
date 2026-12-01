@@ -3,27 +3,21 @@ using Mestnyy.Favorites;
 
 namespace Mestnyy.Bot.Commands;
 
-public class FavoritesCommand : IBotCommand
+public class FavoritesCommand(IFavoritesStore favorites) : IBotCommand
 {
-    private readonly IFavoritesStore _favorites;
-
-    public FavoritesCommand(IFavoritesStore favorites)
-    {
-        _favorites = favorites;
-    }
+    private readonly IFavoritesStore _favorites = favorites;
 
     public bool CanHandle(string input)
     {
         return CommandInput.FirstWord(input) == "избранное";
     }
 
-    public Task<string> ExecuteAsync(string input, BotSession session)
+    public async Task<string> ExecuteAsync(string input, BotSession session)
     {
-        var all = _favorites.All;
+        var all = await _favorites.GetAllAsync(session.UserId);
         if (all.Count == 0)
         {
-            return Task.FromResult(
-                "В избранном пока пусто. Спроси что-нибудь про город и сохрани место.");
+            return "В избранном пока пусто. Спроси что-нибудь про город и сохрани место.";
         }
 
         var sb = new StringBuilder();
@@ -34,6 +28,6 @@ public class FavoritesCommand : IBotCommand
             sb.AppendLine($"  {i + 1}. {all[i].Name}{address}");
         }
         sb.Append("Чтобы убрать место, напиши «удалить N».");
-        return Task.FromResult(sb.ToString());
+        return sb.ToString();
     }
 }

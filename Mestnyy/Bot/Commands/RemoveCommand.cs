@@ -2,36 +2,30 @@ using Mestnyy.Favorites;
 
 namespace Mestnyy.Bot.Commands;
 
-public class RemoveCommand : IBotCommand
+public class RemoveCommand(IFavoritesStore favorites) : IBotCommand
 {
-    private readonly IFavoritesStore _favorites;
-
-    public RemoveCommand(IFavoritesStore favorites)
-    {
-        _favorites = favorites;
-    }
+    private readonly IFavoritesStore _favorites = favorites;
 
     public bool CanHandle(string input)
     {
         return CommandInput.FirstWord(input) == "удалить";
     }
 
-    public Task<string> ExecuteAsync(string input, BotSession session)
+    public async Task<string> ExecuteAsync(string input, BotSession session)
     {
-        var all = _favorites.All;
+        var all = await _favorites.GetAllAsync(session.UserId);
         if (all.Count == 0)
         {
-            return Task.FromResult("В избранном пусто, удалять нечего.");
+            return "В избранном пусто, удалять нечего.";
         }
 
         if (!CommandInput.TryGetNumber(input, all.Count, out var number))
         {
-            return Task.FromResult(
-                "Напиши так: «удалить 2» — номер места из списка «избранное».");
+            return "Напиши в таком варианте: «удалить 2» — номер места из списка «избранное».";
         }
 
         var place = all[number - 1];
-        _favorites.Remove(place.Name);
-        return Task.FromResult($"Убрал «{place.Name}» из избранного.");
+        await _favorites.RemoveAsync(session.UserId, place.Name);
+        return $"Убрал «{place.Name}» из избранного.";
     }
 }

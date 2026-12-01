@@ -38,7 +38,16 @@ else
     parser = new FallbackQueryParser(new DeepSeekParser(httpClient, settings.DeepSeekApiKey, logger), new KeywordQueryParser());
 }
 
-var favorites = new FavoritesStore();
+IFavoritesStore favorites;
+try
+{
+    favorites = new SqliteFavoritesStore(settings.DatabasePath);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Не удалось открыть базу данных «{settings.DatabasePath}»: {ex.Message}");
+    return;
+}
 
 var commands = new List<IBotCommand>
 {

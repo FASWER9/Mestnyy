@@ -1,20 +1,15 @@
 namespace Mestnyy.Config;
 
-public class AppSettings
+public class AppSettings(string vkAccessToken, long vkGroupId, string dgisApiKey, string deepSeekApiKey,
+    string databasePath)
 {
-    public AppSettings(string vkAccessToken, long vkGroupId, string dgisApiKey, string deepSeekApiKey)
-    {
-        VkAccessToken = vkAccessToken;
-        VkGroupId = vkGroupId;
-        DgisApiKey = dgisApiKey;
-        DeepSeekApiKey = deepSeekApiKey;
-    }
+    public string VkAccessToken { get; } = vkAccessToken;
 
-    public string VkAccessToken { get; }
+    public long VkGroupId { get; } = vkGroupId;
 
-    public long VkGroupId { get; }
+    public string DgisApiKey { get; } = dgisApiKey;
 
-    public string DgisApiKey { get; }
+    public string DeepSeekApiKey { get; } = deepSeekApiKey;
 
-    public string DeepSeekApiKey { get; }
+    public string DatabasePath { get; } = databasePath;
 }

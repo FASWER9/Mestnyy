@@ -1,13 +1,10 @@
 namespace Mestnyy.Config;
 
-public class AppSettingsLoader
+public class AppSettingsLoader(string? envFilePath)
 {
-    private readonly string? _envFilePath;
+    private const string DefaultDatabasePath = "mestnyy.db";
 
-    public AppSettingsLoader(string? envFilePath)
-    {
-        _envFilePath = envFilePath;
-    }
+    private readonly string? _envFilePath = envFilePath;
 
     public AppSettings Load()
     {
@@ -22,9 +19,15 @@ public class AppSettingsLoader
         var dgisApiKey = ReadValue(fileValues, "DGIS_API_KEY");
         var deepSeekApiKey = ReadValue(fileValues, "DEEPSEEK_API_KEY");
 
+        var databasePath = ReadValue(fileValues, "DATABASE_PATH");
+        if (databasePath.Length == 0)
+        {
+            databasePath = DefaultDatabasePath;
+        }
+
         var vkGroupId = ParseGroupId(vkGroupIdText);
 
-        return new AppSettings(vkAccessToken, vkGroupId, dgisApiKey, deepSeekApiKey);
+        return new AppSettings(vkAccessToken, vkGroupId, dgisApiKey, deepSeekApiKey, databasePath);
     }
 
     private static string ReadValue(Dictionary<string, string> fileValues, string name)
