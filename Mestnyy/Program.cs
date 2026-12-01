@@ -43,8 +43,15 @@ var commands = new List<IBotCommand>
     new SaveCommand(favorites),
     new RemoveCommand(favorites),
 };
+
+IPlaceProvider places = new StaticPlaceCatalog();
+if (!string.IsNullOrWhiteSpace(settings.DgisApiKey))
+{
+    places = new FallbackPlaceProvider(new DgisPlaceProvider(settings.DgisApiKey), places);
+}
+
 var routeFormatter = new RouteReplyFormatter(new YandexMapLinkBuilder());
-var searchCommand = new SearchCommand(parser, new StaticPlaceCatalog(), new RoutePlanner(), routeFormatter);
+var searchCommand = new SearchCommand(parser, places, new RoutePlanner(), routeFormatter);
 
 var bot = new MestnyyBot(commands, searchCommand, new BotSessionStore());
 var consoleUserId = 0L;

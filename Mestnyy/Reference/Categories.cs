@@ -42,6 +42,25 @@ public static class Categories
         }
     }
 
+        private static readonly Dictionary<string, string> SearchQueries = new()
+    {
+        [Nature] = "парк",
+        [Views] = "смотровая площадка",
+        [History] = "памятник",
+        [Museums] = "музей",
+        [Architecture] = "достопримечательности",
+        [Food] = "ресторан",
+        [Coffee] = "кофейня",
+        [Kids] = "детский парк развлечений",
+        [Active] = "активный отдых",
+        [Evening] = "бар",
+    };
+
+    public static string? SearchQuery(string category)
+    {
+        return SearchQueries.TryGetValue(category, out var query) ? query : null;
+    }
+
     public static List<string> FindInText(string text)
     {
         var words = TextMatcher.SplitWords(text.ToLowerInvariant());
