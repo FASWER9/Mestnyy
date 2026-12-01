@@ -9,9 +9,10 @@ public class KeywordQueryParser : IQueryParser
     {
         var city = Cities.Find(text) ?? FindUnknownCity(text);
         var interests = Categories.FindInText(text);
-        var days = DaysParser.Parse(text);
+        var requestedDays = DaysParser.Parse(text);
+        var days = DaysParser.Limit(requestedDays);
 
-        var result = new ParsedQuery(city, days, interests);
+        var result = new ParsedQuery(city, days, interests, requestedDays > DaysParser.MaxDays);
         return Task.FromResult<ParsedQuery?>(result);
     }
 

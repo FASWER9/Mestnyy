@@ -34,7 +34,7 @@ public static class DaysParser
             var days = NumberAt(words, i - 1) ?? NumberAfterNa(words, i);
             if (days != null)
             {
-                return Math.Clamp(days.Value, MinDays, MaxDays);
+                return days.Value;
             }
         }
 
@@ -49,6 +49,11 @@ public static class DaysParser
         }
 
         return MinDays;
+    }
+
+    public static int Limit(int days)
+    {
+        return Math.Clamp(days, MinDays, MaxDays);
     }
 
     private static bool IsDayWord(string word)

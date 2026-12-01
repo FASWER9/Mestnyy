@@ -11,10 +11,10 @@ public class SearchCommand : IBotCommand
     private readonly IQueryParser _parser;
     private readonly IPlaceProvider _places;
     private readonly IRoutePlanner _routePlanner;
-    private readonly RouteReplyFormatter _formatter;
+    private readonly IRouteReplyFormatter _formatter;
 
     public SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner,
-        RouteReplyFormatter formatter)
+        IRouteReplyFormatter formatter)
     {
         _parser = parser;
         _places = places;
@@ -55,7 +55,7 @@ public class SearchCommand : IBotCommand
 
         var route = _routePlanner.BuildRoute(matched, query.Days);
         session.RememberShown(route);
-        return _formatter.Format(city, route);
+        return _formatter.Format(city, route, query.DaysLimited);
     }
 
     private static List<Place> FilterByInterests(List<Place> places, List<string> interests)

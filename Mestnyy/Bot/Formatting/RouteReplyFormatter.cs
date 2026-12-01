@@ -1,10 +1,11 @@
 using System.Text;
 using Mestnyy.Models;
+using Mestnyy.Parsing;
 using Mestnyy.Routing;
 
 namespace Mestnyy.Bot.Formatting;
 
-public class RouteReplyFormatter
+public class RouteReplyFormatter : IRouteReplyFormatter
 {
     private readonly IMapLinkBuilder _mapLinks;
 
@@ -13,10 +14,14 @@ public class RouteReplyFormatter
         _mapLinks = mapLinks;
     }
 
-    public string Format(string city, List<List<Place>> route)
+    public string Format(string city, List<List<Place>> route, bool daysLimited)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"{city} — отличный выбор! Вот что предлагаю:");
+        if (daysLimited)
+        {
+            sb.AppendLine($"Маршрут я составляю максимум на {DaysParser.MaxDays} дней.");
+        }
         sb.AppendLine();
 
         var number = 1;
