@@ -30,7 +30,8 @@ public class FavoritesCommand : IBotCommand
         sb.AppendLine("Твоё избранное:");
         for (int i = 0; i < all.Count; i++)
         {
-            sb.AppendLine($"  {i + 1}. {all[i].Name} — {all[i].Address}");
+            var address = string.IsNullOrWhiteSpace(all[i].Address) ? "" : $" — {all[i].Address}";
+            sb.AppendLine($"  {i + 1}. {all[i].Name}{address}");
         }
         sb.Append("Чтобы убрать место, напиши «удалить N».");
         return Task.FromResult(sb.ToString());

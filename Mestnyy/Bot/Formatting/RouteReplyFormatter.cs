@@ -32,7 +32,10 @@ public class RouteReplyFormatter : IRouteReplyFormatter
             {
                 sb.AppendLine($"{number}. {place.Name} ({place.Category})");
                 sb.AppendLine($"   {place.Description}");
-                sb.AppendLine($"   Адрес: {place.Address}");
+                if (!string.IsNullOrWhiteSpace(place.Address))
+                {
+                    sb.AppendLine($"   Адрес: {place.Address}");
+                }
                 number++;
             }
             sb.AppendLine($"   Маршрут дня: {_mapLinks.BuildRouteUrl(route[day])}");
