@@ -64,3 +64,17 @@ nunit-*.xml
 appsettings.json
 *.db
 favorites.json
+*.sqlite
+*.sqlite3
+*.db
+*.db3
+
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite-journal
+*.sqlite3-journal
