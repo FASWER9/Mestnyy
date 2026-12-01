@@ -1,22 +1,30 @@
+using Mestnyy.Logging;
 using Mestnyy.Models;
 
 namespace Mestnyy.Places;
-
-public class FallbackPlaceProvider(IPlaceProvider primary, IPlaceProvider fallback) : IPlaceProvider
+public class FallbackPlaceProvider(IPlaceProvider primary, IPlaceProvider fallback, IAppLogger logger) : IPlaceProvider
 {
     private readonly IPlaceProvider _primary = primary;
     private readonly IPlaceProvider _fallback = fallback;
+    private readonly IAppLogger _logger = logger;
 
-    public IEnumerable<string> KnownCities => _fallback.KnownCities;
-
-    public async Task<List<Place>> GetPlacesAsync(string city)
+    public async Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
-        var places = await _primary.GetPlacesAsync(city);
-        if (places.Count > 0)
+        try
         {
-            return places;
+            var places = await _primary.GetPlacesAsync(city, interests);
+            if (places.Count > 0)
+            {
+                return places;
+            }
+
+            _logger.Info($"Основной источник ничего не нашёл по «{city}», беру запасной каталог.");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Основной источник мест недоступен, беру запасной каталог.", ex);
         }
 
-        return await _fallback.GetPlacesAsync(city);
+        return await _fallback.GetPlacesAsync(city, interests);
     }
 }

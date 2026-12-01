@@ -3,6 +3,7 @@ using Mestnyy.Bot;
 using Mestnyy.Bot.Formatting;
 using Mestnyy.Config;
 using Mestnyy.Favorites;
+using Mestnyy.Logging;
 using Mestnyy.Parsing;
 using Mestnyy.Places;
 using Mestnyy.Routing;
@@ -24,6 +25,9 @@ catch (InvalidOperationException ex)
     return;
 }
 
+var logger = new ConsoleAppLogger();
+using var httpClient = new HttpClient();
+
 IQueryParser parser;
 if (string.IsNullOrWhiteSpace(settings.DeepSeekApiKey))
 {
@@ -31,7 +35,7 @@ if (string.IsNullOrWhiteSpace(settings.DeepSeekApiKey))
 }
 else
 {
-    parser = new FallbackQueryParser(new DeepSeekParser(settings.DeepSeekApiKey), new KeywordQueryParser());
+    parser = new FallbackQueryParser(new DeepSeekParser(httpClient, settings.DeepSeekApiKey, logger), new KeywordQueryParser());
 }
 
 var favorites = new FavoritesStore();
@@ -44,14 +48,16 @@ var commands = new List<IBotCommand>
     new RemoveCommand(favorites),
 };
 
-IPlaceProvider places = new StaticPlaceCatalog();
+var staticCatalog = new StaticPlaceCatalog();
+IPlaceProvider places = staticCatalog;
 if (!string.IsNullOrWhiteSpace(settings.DgisApiKey))
 {
-    places = new FallbackPlaceProvider(new DgisPlaceProvider(settings.DgisApiKey), places);
+    var dgis = new CachedPlaceProvider(new DgisPlaceProvider(httpClient, settings.DgisApiKey));
+    places = new FallbackPlaceProvider(dgis, staticCatalog, logger);
 }
 
 var routeFormatter = new RouteReplyFormatter(new YandexMapLinkBuilder());
-var searchCommand = new SearchCommand(parser, places, new RoutePlanner(), routeFormatter);
+var searchCommand = new SearchCommand(parser, places, staticCatalog, new RoutePlanner(), routeFormatter);
 
 var bot = new MestnyyBot(commands, searchCommand, new BotSessionStore());
 var consoleUserId = 0L;

@@ -1,12 +1,13 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Mestnyy.Logging;
 using Mestnyy.Models;
 using Mestnyy.Reference;
 
 namespace Mestnyy.Parsing;
 
-public class DeepSeekParser : IQueryParser
+public class DeepSeekParser(HttpClient http, string apiKey, IAppLogger logger) : IQueryParser
 {
     private const string ApiUrl = "https://api.deepseek.com/chat/completions";
 
@@ -19,14 +20,11 @@ public class DeepSeekParser : IQueryParser
         "Допустимые интересы: " + string.Join(", ", Categories.Names) + ".\n" +
         "Если дней нет — ставь 1. Если интересов нет — пустой массив.";
 
-    private readonly HttpClient _http;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
-    public DeepSeekParser(string apiKey)
-    {
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        _http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", apiKey);
-    }
+    private readonly HttpClient _http = http;
+    private readonly string _apiKey = apiKey;
+    private readonly IAppLogger _logger = logger;
 
     public async Task<ParsedQuery?> ParseAsync(string text)
     {
@@ -45,8 +43,14 @@ public class DeepSeekParser : IQueryParser
             };
 
             var json = JsonSerializer.Serialize(requestBody);
-            var response = await _http.PostAsync(ApiUrl,
-                new StringContent(json, Encoding.UTF8, "application/json"));
+            using var request = new HttpRequestMessage(HttpMethod.Post, ApiUrl)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+
+            using var timeout = new CancellationTokenSource(RequestTimeout);
+            using var response = await _http.SendAsync(request, timeout.Token);
             response.EnsureSuccessStatusCode();
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -89,8 +93,9 @@ public class DeepSeekParser : IQueryParser
             return new ParsedQuery(city, DaysParser.Limit(requestedDays), interests,
                 requestedDays > DaysParser.MaxDays);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error("DeepSeek не смог разобрать запрос, включается запасной парсер.", ex);
             return null;
         }
     }

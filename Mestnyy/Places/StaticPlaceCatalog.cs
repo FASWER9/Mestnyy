@@ -3,7 +3,7 @@ using Mestnyy.Reference;
 
 namespace Mestnyy.Places;
 
-public class StaticPlaceCatalog : IPlaceProvider
+public class StaticPlaceCatalog : IPlaceProvider, IKnownCities
 {
     private static readonly Dictionary<string, List<Place>> Places = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -51,13 +51,20 @@ public class StaticPlaceCatalog : IPlaceProvider
 
     public IEnumerable<string> KnownCities => Places.Keys;
 
-    public Task<List<Place>> GetPlacesAsync(string city)
+    public Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
         var canonical = Cities.Find(city) ?? city;
-        if (Places.TryGetValue(canonical, out var list))
+        if (!Places.TryGetValue(canonical, out var list))
         {
-            return Task.FromResult(list);
+            return Task.FromResult(new List<Place>());
         }
-        return Task.FromResult(new List<Place>());
+
+        if (interests.Count == 0)
+        {
+            return Task.FromResult(new List<Place>(list));
+        }
+
+        var matched = list.Where(place => interests.Contains(place.Category)).ToList();
+        return Task.FromResult(matched);
     }
 }

@@ -15,6 +15,8 @@ public static class Categories
     public const string Active = "активный отдых";
     public const string Evening = "вечерние развлечения";
 
+    public const string Sights = "достопримечательности";
+
     public static readonly IReadOnlyList<Category> All =
     [
         new(Nature, ["природ", "парк", "лес", "горы", "прогул"], ["парковк", "лест"]),
@@ -42,18 +44,19 @@ public static class Categories
         }
     }
 
-        private static readonly Dictionary<string, string> SearchQueries = new()
+    private static readonly Dictionary<string, string> SearchQueries = new()
     {
         [Nature] = "парк",
         [Views] = "смотровая площадка",
-        [History] = "памятник",
+        [History] = "достопримечательность",
         [Museums] = "музей",
-        [Architecture] = "достопримечательности",
+        [Architecture] = "памятник архитектуры",
         [Food] = "ресторан",
         [Coffee] = "кофейня",
-        [Kids] = "детский парк развлечений",
-        [Active] = "активный отдых",
+        [Kids] = "детский парк",
+        [Active] = "прокат велосипедов",
         [Evening] = "бар",
+        [Sights] = "достопримечательности",
     };
 
     public static string? SearchQuery(string category)

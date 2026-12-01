@@ -10,14 +10,16 @@ public class SearchCommand : IBotCommand
 {
     private readonly IQueryParser _parser;
     private readonly IPlaceProvider _places;
+    private readonly IKnownCities _knownCities;
     private readonly IRoutePlanner _routePlanner;
     private readonly IRouteReplyFormatter _formatter;
 
-    public SearchCommand(IQueryParser parser, IPlaceProvider places, IRoutePlanner routePlanner,
-        IRouteReplyFormatter formatter)
+    public SearchCommand(IQueryParser parser, IPlaceProvider places, IKnownCities knownCities,
+        IRoutePlanner routePlanner, IRouteReplyFormatter formatter)
     {
         _parser = parser;
         _places = places;
+        _knownCities = knownCities;
         _routePlanner = routePlanner;
         _formatter = formatter;
     }
@@ -38,41 +40,23 @@ public class SearchCommand : IBotCommand
             return "А в каком городе? Напиши, например: «Саратов» или «на 2 дня в Казани».";
         }
 
-        var all = await _places.GetPlacesAsync(city);
-        if (all.Count == 0)
+        var places = await _places.GetPlacesAsync(city, query.Interests);
+        if (places.Count == 0)
         {
-            var known = string.Join(", ", _places.KnownCities);
-            return $"Про «{city}» у меня пока нет данных. Знаю города: {known}.";
+            return NothingFoundReply(city);
         }
         session.RememberCity(city);
 
-        var matched = FilterByInterests(all, query.Interests);
-        if (matched.Count == 0)
-        {
-            return "Под такой запрос в этом городе у меня ничего нет. " +
-                   "Попробуй соседнюю категорию — например, «природа» или «еда».";
-        }
-
-        var route = _routePlanner.BuildRoute(matched, query.Days);
+        var route = _routePlanner.BuildRoute(places, query.Days);
         session.RememberShown(route);
         return _formatter.Format(city, route, query.DaysLimited);
     }
 
-    private static List<Place> FilterByInterests(List<Place> places, List<string> interests)
+    private string NothingFoundReply(string city)
     {
-        if (interests.Count == 0)
-        {
-            return new List<Place>(places);
-        }
-
-        var result = new List<Place>();
-        foreach (var place in places)
-        {
-            if (interests.Contains(place.Category))
-            {
-                result.Add(place);
-            }
-        }
-        return result;
+        var known = string.Join(", ", _knownCities.KnownCities);
+        return $"Под такой запрос в «{city}» ничего не нашёл. Попробуй другой город или другие " +
+               "интересы, например «природа» или «еда». " +
+               $"Города, по которым у меня есть запасные данные: {known}.";
     }
 }

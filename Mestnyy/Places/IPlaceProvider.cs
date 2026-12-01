@@ -4,7 +4,5 @@ namespace Mestnyy.Places;
 
 public interface IPlaceProvider
 {
-    Task<List<Place>> GetPlacesAsync(string city);
-
-    IEnumerable<string> KnownCities { get; }
+    Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests);
 }

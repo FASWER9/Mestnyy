@@ -1,59 +1,33 @@
-using System.Collections.Concurrent;
 using System.Text.Json;
 using Mestnyy.Models;
 using Mestnyy.Reference;
 
 namespace Mestnyy.Places;
 
-public class DgisPlaceProvider : IPlaceProvider
+public class DgisPlaceProvider(HttpClient http, string apiKey) : IPlaceProvider
 {
     private const string ApiUrl = "https://catalog.api.2gis.com/3.0/items";
-    private const int PlacesPerCategory = 8;
-    private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(24);
+    private const int PlacesPerTopic = 8;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
-    private readonly string _apiKey;
-    private readonly ConcurrentDictionary<string, CachedCity> _cache =
-        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] ExcludedRubrics =
+        ["гостиниц", "отел", "хостел", "парковк", "автостоянк"];
 
-    public DgisPlaceProvider(string apiKey)
+    private readonly HttpClient _http = http;
+    private readonly string _apiKey = apiKey;
+
+    public async Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
-        _apiKey = apiKey;
+        var canonicalCity = Cities.Find(city) ?? city.Trim();
+        var topics = interests.Count > 0
+            ? interests.Distinct().ToList()
+            : [Categories.Sights];
+
+        var groups = await Task.WhenAll(topics.Select(topic => SearchTopicAsync(canonicalCity, topic)));
+        return PlaceMerger.Interleave(groups);
     }
 
-   public IEnumerable<string> KnownCities => Array.Empty<string>();
-
-    public async Task<List<Place>> GetPlacesAsync(string city)
-    {
-        var canonical = Cities.Find(city) ?? city.Trim();
-
-        if (_cache.TryGetValue(canonical, out var cached)
-            && DateTime.UtcNow - cached.LoadedAt < CacheLifetime)
-        {
-            return new List<Place>(cached.Places);
-        }
-
-        var places = await LoadCityAsync(canonical);
-        if (places.Count > 0)
-        {
-            _cache[canonical] = new CachedCity(DateTime.UtcNow, places);
-        }
-        return new List<Place>(places);
-    }
-
-    private async Task<List<Place>> LoadCityAsync(string city)
-    {
-        var tasks = new List<Task<List<Place>>>();
-        foreach (var category in Categories.Names)
-        {
-            tasks.Add(SearchCategoryAsync(city, category));
-        }
-
-        var perCategory = await Task.WhenAll(tasks);
-        return Interleave(perCategory);
-    }
-
-    private async Task<List<Place>> SearchCategoryAsync(string city, string category)
+    private async Task<List<Place>> SearchTopicAsync(string city, string category)
     {
         var result = new List<Place>();
         var query = Categories.SearchQuery(category);
@@ -67,45 +41,39 @@ public class DgisPlaceProvider : IPlaceProvider
                   "&fields=items.point,items.rubrics" +
                   $"&key={Uri.EscapeDataString(_apiKey)}";
 
-        try
+        using var timeout = new CancellationTokenSource(RequestTimeout);
+        using var response = await _http.GetAsync(url, timeout.Token);
+        var json = await response.Content.ReadAsStringAsync(timeout.Token);
+
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        var code = root.GetProperty("meta").GetProperty("code").GetInt32();
+        if (code == 404)
         {
-            using var response = await _http.GetAsync(url);
-            var json = await response.Content.ReadAsStringAsync();
-
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            var code = root.GetProperty("meta").GetProperty("code").GetInt32();
-            if (code == 404)
-            {
-                return result;
-            }
-            if (code != 200)
-            {
-                Console.Error.WriteLine($"[2GIS] «{query} {city}»: код {code}, ответ: {Shorten(json)}");
-                return result;
-            }
-
-            foreach (var item in root.GetProperty("result").GetProperty("items").EnumerateArray())
-            {
-                if (HasExcludedRubric(item))
-                {
-                    continue;
-                }
-                var place = ParsePlace(item, category);
-                if (place != null)
-                {
-                    result.Add(place);
-                }
-                if (result.Count >= PlacesPerCategory)
-                {
-                    break;
-                }
-            }
+            return result;
         }
-        catch (Exception ex)
+        if (code != 200)
         {
-            Console.Error.WriteLine($"[2GIS] «{query} {city}»: {ex.Message}");
+            throw new InvalidOperationException($"2ГИС вернул код {code}: {Shorten(json)}");
+        }
+
+        foreach (var item in root.GetProperty("result").GetProperty("items").EnumerateArray())
+        {
+            if (HasExcludedRubric(item))
+            {
+                continue;
+            }
+
+            var place = ParsePlace(item, category);
+            if (place != null)
+            {
+                result.Add(place);
+            }
+            if (result.Count >= PlacesPerTopic)
+            {
+                break;
+            }
         }
 
         return result;
@@ -127,18 +95,38 @@ public class DgisPlaceProvider : IPlaceProvider
             return null;
         }
 
-        var address = "";
-        if (item.TryGetProperty("address_name", out var addressElement))
-        {
-            address = addressElement.GetString() ?? "";
-        }
-
+        var address = ReadString(item, "address_name");
         return new Place(name, category, ReadDescription(item, category),
             address, lat.GetDouble(), lon.GetDouble());
     }
 
-    private static readonly string[] ExcludedRubrics =
-    ["гостиниц", "отел", "хостел", "парковк", "автостоянк"];
+    private static string ReadDescription(JsonElement item, string fallback)
+    {
+        var rubrics = new List<string>();
+        if (item.TryGetProperty("rubrics", out var rubricsElement))
+        {
+            foreach (var rubric in rubricsElement.EnumerateArray())
+            {
+                var name = ReadString(rubric, "name");
+                if (name.Length > 0)
+                {
+                    rubrics.Add(name);
+                }
+                if (rubrics.Count == 2)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (rubrics.Count > 0)
+        {
+            return string.Join(", ", rubrics);
+        }
+
+        var comment = ReadString(item, "address_comment");
+        return comment.Length > 0 ? comment : fallback;
+    }
 
     private static bool HasExcludedRubric(JsonElement item)
     {
@@ -149,12 +137,7 @@ public class DgisPlaceProvider : IPlaceProvider
 
         foreach (var rubric in rubrics.EnumerateArray())
         {
-            if (!rubric.TryGetProperty("name", out var nameElement))
-            {
-                continue;
-            }
-
-            var name = nameElement.GetString()?.ToLowerInvariant() ?? "";
+            var name = ReadString(rubric, "name").ToLowerInvariant();
             foreach (var banned in ExcludedRubrics)
             {
                 if (name.Contains(banned))
@@ -163,53 +146,21 @@ public class DgisPlaceProvider : IPlaceProvider
                 }
             }
         }
+
         return false;
     }
-    private static string ReadDescription(JsonElement item, string fallback)
+
+    private static string ReadString(JsonElement element, string property)
     {
-        if (!item.TryGetProperty("rubrics", out var rubrics))
+        if (element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String)
         {
-            return fallback;
+            return value.GetString() ?? "";
         }
-
-        var names = new List<string>();
-        foreach (var rubric in rubrics.EnumerateArray())
-        {
-            if (rubric.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } text)
-            {
-                names.Add(text);
-            }
-            if (names.Count == 2)
-            {
-                break;
-            }
-        }
-
-        return names.Count > 0 ? string.Join(", ", names) : fallback;
-    }
-
-    private static List<Place> Interleave(List<Place>[] groups)
-    {
-        var result = new List<Place>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        for (int i = 0; i < PlacesPerCategory; i++)
-        {
-            foreach (var group in groups)
-            {
-                if (i < group.Count && seen.Add(group[i].Name + "|" + group[i].Address))
-                {
-                    result.Add(group[i]);
-                }
-            }
-        }
-        return result;
+        return "";
     }
 
     private static string Shorten(string text)
     {
         return text.Length <= 200 ? text : text[..200] + "…";
     }
-
-    private record CachedCity(DateTime LoadedAt, List<Place> Places);
 }
