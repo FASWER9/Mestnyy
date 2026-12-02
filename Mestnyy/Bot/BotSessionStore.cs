@@ -2,7 +2,7 @@ namespace Mestnyy.Bot;
 
 public class BotSessionStore
 {
-    private readonly Dictionary<long, BotSession> _sessions = [];
+    private readonly Dictionary<long, BotSession> _sessions = new();
 
     public BotSession GetOrCreate(long userId)
     {

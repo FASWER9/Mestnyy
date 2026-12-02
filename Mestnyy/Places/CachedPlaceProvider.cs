@@ -4,23 +4,25 @@ using Mestnyy.Reference;
 
 namespace Mestnyy.Places;
 
-public class CachedPlaceProvider(IPlaceProvider inner) : IPlaceProvider
+public class CachedPlaceProvider : IPlaceProvider
 {
     private const int MaxEntries = 5000;
 
-    private readonly IPlaceProvider _inner = inner;
+    private readonly IPlaceProvider _inner;
     private readonly ConcurrentDictionary<string, List<Place>> _cache =
         new(StringComparer.OrdinalIgnoreCase);
+
+    public CachedPlaceProvider(IPlaceProvider inner)
+    {
+        _inner = inner;
+    }
 
     public async Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
         var canonicalCity = Cities.Find(city) ?? city.Trim();
-        var topics = interests.Count > 0
-            ? interests.Distinct().ToList()
-            : [Categories.Sights];
+        var topics = PlaceTopics.Resolve(interests);
 
-        var groups = await Task.WhenAll(topics.Select(topic => GetTopicAsync(canonicalCity, topic)));
-        return PlaceMerger.Interleave(groups);
+        return await PlaceTopics.SearchAllAsync(topics, topic => GetTopicAsync(canonicalCity, topic));
     }
 
     private async Task<List<Place>> GetTopicAsync(string city, string topic)
@@ -31,7 +33,7 @@ public class CachedPlaceProvider(IPlaceProvider inner) : IPlaceProvider
             return cached;
         }
 
-        var places = await _inner.GetPlacesAsync(city, new[] { topic });
+        var places = await _inner.GetPlacesAsync(city, new List<string> { topic });
         if (_cache.Count >= MaxEntries)
         {
             _cache.Clear();

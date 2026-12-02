@@ -61,7 +61,12 @@ public static class Categories
 
     public static string? SearchQuery(string category)
     {
-        return SearchQueries.TryGetValue(category, out var query) ? query : null;
+        if (SearchQueries.TryGetValue(category, out var query))
+        {
+            return query;
+        }
+
+        return null;
     }
 
     public static List<string> FindInText(string text)

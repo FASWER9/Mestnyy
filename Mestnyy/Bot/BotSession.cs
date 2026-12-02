@@ -2,11 +2,16 @@ using Mestnyy.Models;
 
 namespace Mestnyy.Bot;
 
-public class BotSession(long userId)
+public class BotSession
 {
-    private readonly List<Place> _lastShown = [];
+    private readonly List<Place> _lastShown = new();
 
-    public long UserId { get; } = userId;
+    public BotSession(long userId)
+    {
+        UserId = userId;
+    }
+
+    public long UserId { get; }
 
     public string? CurrentCity { get; private set; }
 

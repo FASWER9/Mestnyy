@@ -18,7 +18,7 @@ public class RoutePlanner : IRoutePlanner
             if (currentDay.Count == PlacesPerDay)
             {
                 result.Add(OrderByNearest(currentDay));
-                currentDay = [];
+                currentDay = new List<Place>();
             }
         }
 

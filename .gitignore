@@ -78,3 +78,5 @@ favorites.json
 *.db-journal
 *.sqlite-journal
 *.sqlite3-journal
+
+.DS_Store

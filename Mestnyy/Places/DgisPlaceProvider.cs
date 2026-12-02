@@ -4,27 +4,30 @@ using Mestnyy.Reference;
 
 namespace Mestnyy.Places;
 
-public class DgisPlaceProvider(HttpClient http, string apiKey) : IPlaceProvider
+public class DgisPlaceProvider : IPlaceProvider
 {
     private const string ApiUrl = "https://catalog.api.2gis.com/3.0/items";
     private const int PlacesPerTopic = 8;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
     private static readonly string[] ExcludedRubrics =
-        ["гостиниц", "отел", "хостел", "парковк", "автостоянк"];
+        { "гостиниц", "отел", "хостел", "парковк", "автостоянк" };
 
-    private readonly HttpClient _http = http;
-    private readonly string _apiKey = apiKey;
+    private readonly HttpClient _http;
+    private readonly string _apiKey;
+
+    public DgisPlaceProvider(HttpClient http, string apiKey)
+    {
+        _http = http;
+        _apiKey = apiKey;
+    }
 
     public async Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
         var canonicalCity = Cities.Find(city) ?? city.Trim();
-        var topics = interests.Count > 0
-            ? interests.Distinct().ToList()
-            : [Categories.Sights];
+        var topics = PlaceTopics.Resolve(interests);
 
-        var groups = await Task.WhenAll(topics.Select(topic => SearchTopicAsync(canonicalCity, topic)));
-        return PlaceMerger.Interleave(groups);
+        return await PlaceTopics.SearchAllAsync(topics, topic => SearchTopicAsync(canonicalCity, topic));
     }
 
     private async Task<List<Place>> SearchTopicAsync(string city, string category)
@@ -125,7 +128,12 @@ public class DgisPlaceProvider(HttpClient http, string apiKey) : IPlaceProvider
         }
 
         var comment = ReadString(item, "address_comment");
-        return comment.Length > 0 ? comment : fallback;
+        if (comment.Length > 0)
+        {
+            return comment;
+        }
+
+        return fallback;
     }
 
     private static bool HasExcludedRubric(JsonElement item)
@@ -161,6 +169,11 @@ public class DgisPlaceProvider(HttpClient http, string apiKey) : IPlaceProvider
 
     private static string Shorten(string text)
     {
-        return text.Length <= 200 ? text : text[..200] + "…";
+        if (text.Length <= 200)
+        {
+            return text;
+        }
+
+        return text.Substring(0, 200) + "…";
     }
 }

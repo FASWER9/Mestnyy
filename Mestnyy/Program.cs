@@ -1,13 +1,16 @@
 using System.Text;
 using Mestnyy.Bot;
+using Mestnyy.Bot.Commands;
 using Mestnyy.Bot.Formatting;
+using Mestnyy.Channels;
 using Mestnyy.Config;
 using Mestnyy.Favorites;
 using Mestnyy.Logging;
 using Mestnyy.Parsing;
 using Mestnyy.Places;
 using Mestnyy.Routing;
-using Mestnyy.Bot.Commands;
+using VkNet;
+using VkNet.Model;
 
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
@@ -35,7 +38,8 @@ if (string.IsNullOrWhiteSpace(settings.DeepSeekApiKey))
 }
 else
 {
-    parser = new FallbackQueryParser(new DeepSeekParser(httpClient, settings.DeepSeekApiKey, logger), new KeywordQueryParser());
+    var deepSeek = new DeepSeekParser(httpClient, settings.DeepSeekApiKey, logger);
+    parser = new FallbackQueryParser(deepSeek, new KeywordQueryParser());
 }
 
 IFavoritesStore favorites;
@@ -69,37 +73,34 @@ var routeFormatter = new RouteReplyFormatter(new YandexMapLinkBuilder());
 var searchCommand = new SearchCommand(parser, places, staticCatalog, new RoutePlanner(), routeFormatter);
 
 var bot = new MestnyyBot(commands, searchCommand, new BotSessionStore());
-var consoleUserId = 0L;
 
-Console.WriteLine(HelpCommand.Text);
-
-while (true)
+IBotChannel channel;
+if (string.IsNullOrWhiteSpace(settings.VkAccessToken) || settings.VkGroupId == 0)
 {
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.Write("\nты > ");
-    Console.ResetColor();
-
-    var input = Console.ReadLine()?.Trim();
-    if (string.IsNullOrEmpty(input))
-    {
-        continue;
-    }
-
-    if (input.ToLower() is "выход" or "exit" or "quit")
-    {
-        break;
-    }
-
-    Console.WriteLine("Подбираю места…");
-    try
-    {
-        var reply = await bot.HandleMessageAsync(consoleUserId, input);
-        Console.WriteLine(reply);
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("Что-то пошло не так: " + ex.Message);
-    }
+    logger.Info("VK_ACCESS_TOKEN или VK_GROUP_ID не заданы, запускаю консольный режим.");
+    channel = new ConsoleChannel(bot);
+}
+else
+{
+    var vkApi = new VkApi();
+    await vkApi.AuthorizeAsync(new ApiAuthParams { AccessToken = settings.VkAccessToken });
+    channel = new VkBotChannel(vkApi, (ulong)settings.VkGroupId, bot, logger);
+    logger.Info("Бот запущен в VK. Для остановки нажми Ctrl+C.");
 }
 
-Console.WriteLine("Пока! Возвращайся.");
+using var stop = new CancellationTokenSource();
+Console.CancelKeyPress += (sender, e) =>
+{
+    e.Cancel = true;
+    stop.Cancel();
+};
+
+try
+{
+    await channel.RunAsync(stop.Token);
+}
+catch (OperationCanceledException)
+{
+}
+
+logger.Info("Бот остановлен.");

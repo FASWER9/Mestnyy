@@ -2,9 +2,14 @@ using Mestnyy.Favorites;
 
 namespace Mestnyy.Bot.Commands;
 
-public class SaveCommand(IFavoritesStore favorites) : IBotCommand
+public class SaveCommand : IBotCommand
 {
-    private readonly IFavoritesStore _favorites = favorites;
+    private readonly IFavoritesStore _favorites;
+
+    public SaveCommand(IFavoritesStore favorites)
+    {
+        _favorites = favorites;
+    }
 
     public bool CanHandle(string input)
     {

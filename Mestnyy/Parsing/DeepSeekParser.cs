@@ -7,7 +7,7 @@ using Mestnyy.Reference;
 
 namespace Mestnyy.Parsing;
 
-public class DeepSeekParser(HttpClient http, string apiKey, IAppLogger logger) : IQueryParser
+public class DeepSeekParser : IQueryParser
 {
     private const string ApiUrl = "https://api.deepseek.com/chat/completions";
 
@@ -22,9 +22,16 @@ public class DeepSeekParser(HttpClient http, string apiKey, IAppLogger logger) :
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
-    private readonly HttpClient _http = http;
-    private readonly string _apiKey = apiKey;
-    private readonly IAppLogger _logger = logger;
+    private readonly HttpClient _http;
+    private readonly string _apiKey;
+    private readonly IAppLogger _logger;
+
+    public DeepSeekParser(HttpClient http, string apiKey, IAppLogger logger)
+    {
+        _http = http;
+        _apiKey = apiKey;
+        _logger = logger;
+    }
 
     public async Task<ParsedQuery?> ParseAsync(string text)
     {

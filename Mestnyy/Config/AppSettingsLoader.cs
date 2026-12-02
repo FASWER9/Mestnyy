@@ -1,10 +1,15 @@
 namespace Mestnyy.Config;
 
-public class AppSettingsLoader(string? envFilePath)
+public class AppSettingsLoader
 {
     private const string DefaultDatabasePath = "mestnyy.db";
 
-    private readonly string? _envFilePath = envFilePath;
+    private readonly string? _envFilePath;
+
+    public AppSettingsLoader(string? envFilePath)
+    {
+        _envFilePath = envFilePath;
+    }
 
     public AppSettings Load()
     {
@@ -25,6 +30,7 @@ public class AppSettingsLoader(string? envFilePath)
             databasePath = DefaultDatabasePath;
         }
 
+        databasePath = ResolveDatabasePath(databasePath);
         var vkGroupId = ParseGroupId(vkGroupIdText);
 
         return new AppSettings(vkAccessToken, vkGroupId, dgisApiKey, deepSeekApiKey, databasePath);
@@ -44,6 +50,26 @@ public class AppSettingsLoader(string? envFilePath)
         }
 
         return "";
+    }
+
+    private string ResolveDatabasePath(string databasePath)
+    {
+        if (Path.IsPathRooted(databasePath))
+        {
+            return databasePath;
+        }
+
+        var baseDirectory = AppContext.BaseDirectory;
+        if (_envFilePath != null)
+        {
+            var envDirectory = Path.GetDirectoryName(_envFilePath);
+            if (!string.IsNullOrEmpty(envDirectory))
+            {
+                baseDirectory = envDirectory;
+            }
+        }
+
+        return Path.Combine(baseDirectory, databasePath);
     }
 
     private static long ParseGroupId(string text)

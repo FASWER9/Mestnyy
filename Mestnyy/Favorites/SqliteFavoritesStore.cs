@@ -15,7 +15,7 @@ public class SqliteFavoritesStore : IFavoritesStore
             address TEXT NOT NULL,
             lat REAL NOT NULL,
             lon REAL NOT NULL,
-            added_at TEXT \NOT NULL,
+            added_at TEXT NOT NULL,
             PRIMARY KEY (user_id, name_key)
         )
         """;

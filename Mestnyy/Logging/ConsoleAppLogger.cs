@@ -9,9 +9,11 @@ public class ConsoleAppLogger : IAppLogger
 
     public void Error(string message, Exception? exception = null)
     {
-        var text = exception == null
-            ? message
-            : $"{message} ({exception.GetType().Name}: {exception.Message})";
+        var text = message;
+        if (exception != null)
+        {
+            text = $"{message} ({exception.GetType().Name}: {exception.Message})";
+        }
         Write("ERROR", text);
     }
 

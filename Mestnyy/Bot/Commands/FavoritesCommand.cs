@@ -3,9 +3,14 @@ using Mestnyy.Favorites;
 
 namespace Mestnyy.Bot.Commands;
 
-public class FavoritesCommand(IFavoritesStore favorites) : IBotCommand
+public class FavoritesCommand : IBotCommand
 {
-    private readonly IFavoritesStore _favorites = favorites;
+    private readonly IFavoritesStore _favorites;
+
+    public FavoritesCommand(IFavoritesStore favorites)
+    {
+        _favorites = favorites;
+    }
 
     public bool CanHandle(string input)
     {
@@ -24,8 +29,12 @@ public class FavoritesCommand(IFavoritesStore favorites) : IBotCommand
         sb.AppendLine("Твоё избранное:");
         for (int i = 0; i < all.Count; i++)
         {
-            var address = string.IsNullOrWhiteSpace(all[i].Address) ? "" : $" — {all[i].Address}";
-            sb.AppendLine($"  {i + 1}. {all[i].Name}{address}");
+            var line = $"  {i + 1}. {all[i].Name}";
+            if (!string.IsNullOrWhiteSpace(all[i].Address))
+            {
+                line += $" — {all[i].Address}";
+            }
+            sb.AppendLine(line);
         }
         sb.Append("Чтобы убрать место, напиши «удалить N».");
         return sb.ToString();

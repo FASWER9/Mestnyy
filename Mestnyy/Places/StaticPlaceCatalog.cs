@@ -64,7 +64,15 @@ public class StaticPlaceCatalog : IPlaceProvider, IKnownCities
             return Task.FromResult(new List<Place>(list));
         }
 
-        var matched = list.Where(place => interests.Contains(place.Category)).ToList();
+        var matched = new List<Place>();
+        foreach (var place in list)
+        {
+            if (interests.Contains(place.Category))
+            {
+                matched.Add(place);
+            }
+        }
+
         return Task.FromResult(matched);
     }
 }

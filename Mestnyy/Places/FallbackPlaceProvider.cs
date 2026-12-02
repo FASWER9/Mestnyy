@@ -2,11 +2,19 @@ using Mestnyy.Logging;
 using Mestnyy.Models;
 
 namespace Mestnyy.Places;
-public class FallbackPlaceProvider(IPlaceProvider primary, IPlaceProvider fallback, IAppLogger logger) : IPlaceProvider
+
+public class FallbackPlaceProvider : IPlaceProvider
 {
-    private readonly IPlaceProvider _primary = primary;
-    private readonly IPlaceProvider _fallback = fallback;
-    private readonly IAppLogger _logger = logger;
+    private readonly IPlaceProvider _primary;
+    private readonly IPlaceProvider _fallback;
+    private readonly IAppLogger _logger;
+
+    public FallbackPlaceProvider(IPlaceProvider primary, IPlaceProvider fallback, IAppLogger logger)
+    {
+        _primary = primary;
+        _fallback = fallback;
+        _logger = logger;
+    }
 
     public async Task<List<Place>> GetPlacesAsync(string city, IReadOnlyList<string> interests)
     {
